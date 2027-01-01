@@ -39,7 +39,7 @@ function bush(x,y,r){
  for(let i=0;i<35;i++)dot(x+(rand()-.5)*r*1.6,y-rand()*r,rand()*3,'#e98a6f99',1.7)
 }
 function building(x,sign,color){
- c.save();c.translate(x,0)
+ c.save();c.translate(x?x+290:0,0);if(x)c.scale(-1,1)
  rect(-650,-10,940,505,grad(0,480,'#423253','#ad6060'))
  for(let y=5;y<310;y+=19)rect(-650,y,940,2,'#30143244')
  for(let y of [12,154]) {
@@ -55,7 +55,7 @@ function building(x,sign,color){
  rect(-650,y+123,950,12,ink);rect(-650,y+123,950,3,'#cf8974')
  }
  rect(-650,284,949,211,ink);rect(-650,291,948,38,color)
- c.font='bold 22px Georgia';c.textAlign='center';c.fillStyle='#ffe9ad';c.fillText(sign,148,318)
+ c.font='bold 22px Georgia';c.textAlign='center';c.fillStyle='#ffe9ad';c.save();if(x)c.scale(-1,1);c.fillText(sign,x?-148:148,318);c.restore()
  for(let i=-9;i<4;i++){
  let X=12+i*70;rect(X,364,61,120,grad(364,484,'#ffaf58','#ffe39a','#b75248'))
  rect(X+28,364,5,118,'#542643');rect(X,402,61,5,ink)
