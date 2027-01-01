@@ -142,7 +142,7 @@ function move(X,Y,done){
 }
 function step(t){
  frameId=0
- let dt=clamp(t-last,0,45)/1000;last=t
+ let dt=clamp(t-last,0,500)/1000;last=t
  let dx=0,dy=0,speed=340
  if(goal){dx=goal.X-x;dy=goal.Y-y}
  else if(drag){dx=drag.dx;dy=drag.dy;speed*=Math.min(1,Math.hypot(dx,dy)/33)}
@@ -151,7 +151,9 @@ function step(t){
  }
  let distance=Math.hypot(dx,dy)
  if(goal&&distance<=speed*dt+0.1){
-  let action=goal.done;x=goal.X;y=goal.Y;stop();follow();action?.();return
+  let action=goal.done;x=goal.X;y=goal.Y;stop()
+  if(x<30||x>1170){enter(adjacent(x<30?-1:1),x<30?1140:60);return}
+  follow();action?.();return
  }
  if(!distance){player.classList.remove('walk');return}
  x+=dx/distance*speed*dt;y=clamp(y+dy/distance*speed*dt,510,712)
