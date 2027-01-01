@@ -4,6 +4,12 @@ const places=[
  ['Musée du Louvre','LA TERRASSE','GALERIE','Guide a tour','Sketch the courtyard'],
  ['Quai de Seine','LA PÉNICHE','LE TOIT','Serve on the boat','Rehearse on the roof']
 ]
+places.push(
+ ['Arc de Triomphe','ÉTOILE','TERRASSE','Sell tickets','Climb to the terrace'],
+ ['Jardin du Luxembourg','KIOSQUE','BASSIN','Tend the garden','Sail a model boat'],
+ ['Canal Saint-Martin','ÉCLUSE','PASSERELLE','Rent bicycles','Watch the lock'],
+ ['La Défense','LE PARVIS','GRANDE ARCHE','Photograph commuters','Sit on the steps']
+)
 // One collaborator per neighbourhood
 const people=[
  ['Camille','Photographer','#cb4559','#ffc493','#54273b','My landlord gave us the rooftop for one night. Seven days to put on a show about Paris. Want in?','I want the city in pictures.','I know people who can help.','I need a print for the invitation. Develop one at the Atelier in Montmartre.','You caught the very second the lights came on. I’ll hang a whole wall of these.','Take a photo walk','We both reach for the shutter. Neither of us moves away.'],
@@ -11,9 +17,10 @@ const people=[
  ['Inès','Illustrator','#ad5995','#cd865e','#342139','Every tourist draws the pyramid. I draw the people looking at it. Who would you draw?','The woman feeding pigeons.','That couple on their first date.','Sketch the courtyard at Galerie near the Louvre. I’ll turn it into posters.','Look at those crooked lines. You can almost see them walking. I’m in.','Share a sketchbook','Halfway through the sketch I catch you drawing me, too.'],
  ['Jules','Stage manager','#5266ad','#ffcea1','#a44e35','There’s room for thirty up here, forty if nobody dances. What’s the plan?','Leave space for a gallery.','Make everybody dance.','Rehearse at Le Toit on Quai de Seine. Show me you can fill this roof.','The neighbours came out onto their balconies. That’s a good sign. I’ll take care of the lights.','Watch the boats','We let three boats go by before either of us says a word.']
 ]
-const key='iravugal-1',fresh=()=>({day:1,hour:18,money:45,energy:90,loc:0,bond:[0,0,0,0],items:[0,0,0,0],art:0,social:0,dates:[],partner:-1,outfit:0,visits:[0],job:0,ended:false})
-let g=fresh(),player,walking=0,timer,x=600,y=645
+const key='iravugal-1',fresh=()=>({day:1,hour:18,money:45,energy:90,loc:0,bond:[0,0,0,0],items:[0,0,0,0],art:0,social:0,cards:[],dates:[],partner:-1,outfit:0,visits:[0],job:0,ended:false})
+let g=fresh(),player,timer,x=600,y=645
 try{g=JSON.parse(localStorage.getItem(key))||g}catch{}
+g.cards??=[]
 const paths={
  Map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15M15 6v15',
  People:'M15 21v-3a6 6 0 00-12 0v3M9 3a4 4 0 100 8 4 4 0 100-8M16 4q6 4 0 7M17 14q5 1 4 7',
@@ -31,7 +38,10 @@ function show(tag,title,body,actions=[]){
  $('#tag').textContent=tag;$('h2').textContent=title;$('p').textContent=body
  let section=$('section');section.replaceChildren()
  for(let [label,action] of actions){let b=document.createElement('button');b.textContent=label;b.disabled=!action;b.onclick=()=>{closeMenu();action()};section.append(b)}
- if(!dlg.open)dlg.showModal()
+ stop()
+ dlg.classList.toggle('guide',['Paris','Postcards','People','Your apartment','You','Rooftop show','Finale options','Tonight on the Seine'].includes(title)||!!g.ended)
+ if(!dlg.open)dlg.show()
+ $('article').scrollTop=0;bubble()
 }
 $('#close').onclick=closeMenu
 function toast(message){let t=$('#toast');t.hidden=false;t.textContent=message;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,3000)}
@@ -60,13 +70,11 @@ function sprite(i){
 }
 function position(el,X,Y){
  el.style.left=(X-cam)*scale+'px';el.style.top=Y*scale+'px'
- el.style.setProperty('--s',scale*(Y/640))
+ el.style.setProperty('--s',Math.max(.52,scale*(Y/790)))
  el.style.zIndex=Math.floor(Y)
 }
 function layout(){
- paint()
- for(let el of $('#cast').children)position(el,+el.dataset.x,+el.dataset.y)
- position(player,x,y)
+ paint();follow()
 }
 function createActor(id,X,Y,action,label){
  let el=document.createElement('button');el.className=id===null?'shop':'actor'+(id===-1?' you':'')
@@ -83,38 +91,121 @@ function render(){
  $('#stats').innerHTML='<span>'+icon('coin')+' €'+g.money+'</span><span>'+icon('bolt')+g.energy+'</span>'
  $('#goal').innerHTML=icon('star')+'<div><small>Rooftop show · '+friends().length+'/4</small>'+objective()+'</div>'
  $('#cast').replaceChildren()
+ $('#west').textContent='‹ '+places[adjacent(-1)][0]
+ $('#east').textContent=places[adjacent(1)][0]+' ›'
+ createActor(null,[954,290,820,202,870,330,985,375][i],555,postcard,g.cards.includes(i)?'✉ ✓':'✉ Postcard')
  createActor(null,155,270,work,'✦  Work')
- createActor(null,1045,270,studio,'✦  '+['Atelier','Studio','Galerie','Le Toit'][i])
- createActor(i,490,565,()=>talk(i),people[i][0]+' <i>'+(['!','…','♥','♥'][g.bond[i]])+'</i>')
+ createActor(null,1045,270,i<4?studio:explore,'✦  '+p[2])
+ if(i<4)createActor(i,490,565,()=>talk(i),people[i][0]+' <i>'+(['!','…','♥','♥'][g.bond[i]])+'</i>')
  createActor(null,728,467,map,'Ⓜ  Métro')
  player=createActor(-1,x,y,profile,'You')
  layout()
 }
-function move(X,Y,done){
- cancelAnimationFrame(walking)
- X=Math.max(55,Math.min(1145,X));Y=Math.max(537,Math.min(670,Y))
- let start=performance.now(),a=x,b=y,len=Math.hypot(X-a,Y-b)*3
- player.classList.add('walk')
- function frame(t){
- let f=Math.max(0,Math.min(1,(t-start)/(len||1)))
- x=a+(X-a)*f;y=b+(Y-b)*f
- position(player,x,y-Math.abs(Math.sin(f*len/130))*4)
- if(f<1)walking=requestAnimationFrame(frame)
- else{player.classList.remove('walk');if(done&&!dlg.open)done()}
- }
- walking=requestAnimationFrame(frame)
+// The backdrop is painted once for each scene. Only translate it while walking.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+function follow(){
+ view=innerWidth/scale
+ cam=view>=1200?(1200-view)/2:clamp(x-view/2,0,1200-view)
+ canvas.style.transform='translateX('+(-Math.max(cam,0)*scale)+'px)'
+ for(let el of $('#cast').children)if(el!==player)position(el,+el.dataset.x,+el.dataset.y)
+ position(player,x,y)
 }
-let drag
-$('#cast').onpointerdown=e=>{drag=[e.clientX,cam]}
-$('#cast').onpointermove=e=>{if(drag&&view<1200&&Math.abs(e.clientX-drag[0])>5){cam=drag[1]-(e.clientX-drag[0])/scale;layout()}}
-onpointerup=e=>{if(drag&&e.target===$('#cast')&&Math.abs(e.clientX-drag[0])<6)move(cam+e.clientX/scale,e.clientY/scale);drag=null}
-onpointercancel=()=>drag=null
-onresize=()=>{cam=x-innerWidth*400/innerHeight;layout()}
+function bubble(){
+ if(!dlg.open||dlg.classList.contains('guide'))return
+ const target=people.some(p=>p[0]===$('h2').textContent)?$('#cast .actor:not(.you)'):player
+ let r=(target||player).getBoundingClientRect(),center=r.left+r.width/2
+ if(center<0||center>innerWidth)r=player.getBoundingClientRect()
+ center=r.left+r.width/2
+ let left=clamp(center-dlg.offsetWidth/2,6,innerWidth-dlg.offsetWidth-6)
+ let bottom=r.top-35*scale
+ dlg.style.setProperty('--room',Math.max(90,Math.min(innerHeight*.44,bottom-40))+'px')
+ dlg.style.left=left+'px';dlg.style.top=Math.max(5,bottom-dlg.offsetHeight)+'px'
+ dlg.style.setProperty('--tip',clamp(center-left-10,10,dlg.offsetWidth-30)+'px')
+}
+let held=new Set(),drag=null,goal=null,last=0,frameId=0
+function stop(){
+ cancelAnimationFrame(frameId);frameId=0;held.clear();drag=null;goal=null
+ $('#stick').hidden=true;player?.classList.remove('walk')
+}
+function adjacent(dir){return (g.loc+dir+places.length)%places.length}
+function enter(i,start=600){
+ g.loc=i;x=start;y=610
+ if(!g.visits.includes(i))g.visits.push(i)
+ render();toast(places[i][0]+' · '+g.visits.length+'/8 visited')
+}
+function begin(){
+ closeMenu()
+ if(!frameId){last=performance.now();frameId=requestAnimationFrame(step)}
+}
+function move(X,Y,done){
+ stop();goal={X,Y:clamp(Y,510,712),done};begin()
+}
+function step(t){
+ frameId=0
+ let dt=clamp(t-last,0,45)/1000;last=t
+ let dx=0,dy=0,speed=340
+ if(goal){dx=goal.X-x;dy=goal.Y-y}
+ else if(drag){dx=drag.dx;dy=drag.dy;speed*=Math.min(1,Math.hypot(dx,dy)/33)}
+ else{
+  dx=+held.has('d')-held.has('a');dy=+held.has('s')-held.has('w')
+ }
+ let distance=Math.hypot(dx,dy)
+ if(goal&&distance<=speed*dt+0.1){
+  let action=goal.done;x=goal.X;y=goal.Y;stop();follow();action?.();return
+ }
+ if(!distance){player.classList.remove('walk');return}
+ x+=dx/distance*speed*dt;y=clamp(y+dy/distance*speed*dt,510,712)
+ if(x<30||x>1170){
+  let dir=x<30?-1:1
+  goal=null;enter(adjacent(dir),dir===1?60:1140)
+ }
+ player.classList.add('walk');follow()
+ if(held.size||drag||goal)frameId=requestAnimationFrame(step)
+ else player.classList.remove('walk')
+}
+const keys={ArrowLeft:'a',ArrowRight:'d',ArrowUp:'w',ArrowDown:'s',a:'a',d:'d',w:'w',s:'s'}
+onkeydown=e=>{
+ if(e.key==='Escape')closeMenu()
+ let k=keys[e.key]||keys[e.key.toLowerCase()]
+ if(!k||e.ctrlKey||e.altKey||e.metaKey)return
+ e.preventDefault();goal=null;held.add(k);begin()
+}
+onkeyup=e=>held.delete(keys[e.key]||keys[e.key.toLowerCase()])
+onblur=stop
+let cast=$('#cast'),stick=$('#stick'),ignoreClick=false
+cast.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ ignoreClick=false;stop();closeMenu()
+ drag={x:e.clientX,y:e.clientY,dx:0,dy:0,id:e.pointerId,button:e.target.closest('button')}
+}
+cast.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y,len=Math.hypot(dx,dy)
+ if(len<8&&!ignoreClick)return
+ ignoreClick=true;cast.setPointerCapture(e.pointerId)
+ stick.hidden=false;stick.style.left=drag.x+'px';stick.style.top=drag.y+'px'
+ let f=32/Math.max(32,len)
+ stick.firstChild.style.transform='translate('+dx*f+'px,'+dy*f+'px)'
+ drag.dx=len<6?0:dx;drag.dy=len<6?0:dy;begin()
+}
+cast.addEventListener('click',e=>{if(ignoreClick&&e.detail){e.preventDefault();e.stopPropagation()}},true)
+onpointerup=e=>{
+ if(!drag||e.pointerId!==drag.id)return
+ let tap=!ignoreClick&&!drag.button
+ drag=null;stick.hidden=true
+ if(tap)move(cam+e.clientX/scale,e.clientY/scale)
+}
+onpointercancel=stop
+onresize=()=>{layout();bubble()}
+for(let [id,dir] of [['#west',-1],['#east',1]]){
+ $(id).onclick=()=>move(dir===1?1200:0,610)
+}
 function friends(){return people.filter((_,i)=>g.bond[i]>=2)}
 function objective(){
  if(g.ended)return 'Read your ending'
  if(g.day===7)return 'Launch the show at Home'
  let i=g.loc
+ if(i>=4)return 'Explore Paris · '+g.cards.length+'/8 postcards'
  if(!g.bond[i])return 'Meet '+people[i][0]
  if(g.bond[i]===1)return g.items[i]?'Return to '+people[i][0]:places[i][4]
  return friends().length===4?'Pick a date or rest at Home':'Meet '+people[g.bond.findIndex(v=>v<2)][0]+' · Map'
@@ -161,12 +252,36 @@ function work(){
  if(!spend(3,-pay,25))return;g.job++;render();toast('Shift finished · +€'+pay)
  }],['Lunch · €8 · 1h · +35 energy',()=>{if(spend(1,8,-35))render()}]])
 }
+const scenes=[
+ ['The red awning','A waiter draws a heart in the fog on the café window.'],
+ ['Courtyard echoes','A saxophone phrase drifts out of an upstairs window.'],
+ ['Reflections','A cloud passes through the glass pyramid, one pane at a time.'],
+ ['The last boat','A deckhand waves from the stern of a passing boat.'],
+ ['Champs-Élysées','A cyclist slips through the lights just as the avenue turns gold.'],
+ ['Luxembourg','A tiny wooden sailboat leans into the breeze near the fountain.'],
+ ['Saint-Martin','Two cyclists meet at the crest of the footbridge and stop for a kiss.'],
+ ['La Défense','The clouds race from one mirrored tower to the next.']
+]
+function postcard(){
+ let i=g.loc,seen=g.cards.includes(i)
+ if(!seen){g.cards.push(i);render()}
+ show('Postcard '+g.cards.length+' / 8',scenes[i][0],scenes[i][1]+(seen?'':'\nSaved to your album.'),[['View album',album],['Keep walking',closeMenu]])
+}
+function album(){
+ show('Explore Paris','Postcards',g.cards.length+' of 8 collected. Look for the ✉ along each street.',places.map((p,i)=>[g.cards.includes(i)?'✓ '+scenes[i][0]:'○ '+p[0],()=>show(p[0],scenes[i][0],g.cards.includes(i)?scenes[i][1]:'Walk along the promenade to find this postcard.',[['Back to album',album],['Map',map]])]))
+}
 function map(){
- show('Métro · 1 hour per trip','Paris','Choose a neighbourhood. Tap the street to walk or swipe across the scene.',places.map(([name],i)=>[name+'  ·  '+people[i][0]+(g.loc===i?'  ◆':'')+(g.bond[i]>=2?'  ✓':''),()=>{
- if(i!==g.loc){if(!spend(1,0,0))return;g.loc=i;if(!g.visits.includes(i))g.visits.push(i)}
- cancelAnimationFrame(walking);x=600;y=645;cam=600-view/2;render()
- if(i===g.loc)toast(name+' · tap '+people[i][0]+' to talk')
- }]).concat([['Work or eat here',work],[places[g.loc][4],studio]]))
+ show('Walk free · Métro 1h','Paris','Hold and drag to walk. Cross either edge to explore on foot.',places.map(([name],i)=>[name+(i<4?' · '+people[i][0]:'')+(i===g.loc?' ◆':g.visits.includes(i)?' ✓':''),()=>{
+ if(i!==g.loc&&!g.ended&&!spend(1,0,0))return
+ enter(i)
+ }]).concat([['Postcards · '+g.cards.length+'/8',album],['Work or eat here',work],...(g.loc<4?[[places[g.loc][4],studio]]:[])]))
+}
+function explore(){
+ let i=g.loc
+ show(places[i][0],places[i][2],places[i][4]+' · 1 hour',[[places[i][4]+' · +20 energy',()=>{
+ if(!spend(1,0,-20))return
+ render();show('A moment in Paris',places[i][0],['You count the avenues from the terrace until the sun drops behind the roofs.','You set a little blue boat afloat. It returns with a leaf for a passenger.','The lock fills, lifting a houseboat and its sleepy orange cat.','You sit on the steps and watch the last office lights blink on.'][i-4])
+ }]])
 }
 function contacts(){
  show('Contacts','People','Meet people around the city. Help with their projects to recruit them for the show.',people.map(([name],i)=>[name+' · '+['Stranger','Met','Crew','Close friend'][g.bond[i]]+(g.partner===i?' ♥':''),()=>i===g.loc?talk(i):show(places[i][0],name,g.bond[i]===1?people[i][8]:people[i][1],[['Open map',map]])]))
@@ -180,12 +295,12 @@ function requirements(){show('Day 7','Finale options','Gallery · 2 crew and 4 c
 function profile(){
  show('Your life in Paris','You','Creativity  '+g.art+'     •     Charm  '+g.social+'\nShifts worked  '+g.job+'     •     Crew  '+friends().length+'/4\n'+(g.partner<0?'Single':'Dating '+people[g.partner][0])+'\n\nSaved on this device when browser storage is available.',[['Change outfit',()=>{g.outfit=(g.outfit+1)%4;render()}],['Show requirements',requirements],['New game',reset]])
 }
-function reset(){show('Start over','A new week?','This will replace your current save.',[['Start a new game',()=>{cancelAnimationFrame(walking);g=fresh();x=600;y=645;cam=x-view/2;render()}],['Keep playing',closeMenu]])}
+function reset(){show('Start over','A new week?','This will replace your current save.',[['Start a new game',()=>{stop();g=fresh();x=600;y=645;cam=x-view/2;render()}],['Keep playing',closeMenu]])}
 function home(note=''){
  if(g.ended)return ending()
  let last=g.day===7
  show('Day '+g.day,'Your apartment',(note?note+'\n\n':'')+(last?'The rooftop is yours. Choose your ending when you’re ready.':'Sleep until 09:00 to refill your energy. Your show is on day seven.'),[
- last?['Choose the finale',finale]:['Sleep until day '+(g.day+1),()=>{g.day++;g.hour=9;g.energy=100;cancelAnimationFrame(walking);x=600;y=645;cam=x-view/2;render();toast(g.day===7?'Show day! Open Home for your finale.':'Day '+g.day+' · Energy restored')}],
+ last?['Choose the finale',finale]:['Sleep until day '+(g.day+1),()=>{g.day++;g.hour=9;g.energy=100;stop();x=600;y=645;cam=x-view/2;render();toast(g.day===7?'Show day! Open Home for your finale.':'Day '+g.day+' · Energy restored')}],
  ['Take a nap · 1h · +30 energy',()=>{if(spend(1,0,-30))render()}],['Wardrobe & progress',profile],['Journal',journal]])
 }
 const endings=[
@@ -206,4 +321,4 @@ for(let [name,action] of Object.entries({Map:map,People:contacts,Journal:journal
  let b=document.createElement('button');b.innerHTML=icon(name)+name;b.onclick=action;$('nav').append(b)
 }
 $('#stats').onclick=profile;$('#time').onclick=()=>home();$('#goal').onclick=journal
-cam=600-innerWidth*400/innerHeight;render()
+render();toast('Tap to walk · Drag to steer · Arrows or WASD')

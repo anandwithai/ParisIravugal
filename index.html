@@ -26,10 +26,25 @@ h2{font: bold 29px Georgia;margin:10px 0;color:#ffdda0}p{font-weight:400;line-he
 #toast{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);padding:12px 20px;text-align:center;pointer-events:none;width:max-content;max-width:90vw}
 @media(max-width:760px){#brand{font-size:24px;top:0}header{padding-top:64px}.panel{padding:8px 10px;gap:6px}#stats,#goal{font-size:14px}#clock{font-size:17px}footer{flex-direction:column;gap:9px}#goal{max-width:98%;border-radius:15px}nav button{padding:4px 12px}#toast{bottom:24%}.shop{font-size:12px}}
 @media(max-height:540px){header{padding:0;top:6px}footer{flex-direction:row;bottom:6px}#brand{font-size:20px}.panel,nav button{font-size:11px!important;padding:5px 9px}nav button{gap:0}svg{width:19px;height:19px}#goal{max-width:45%}.shop{font-size:11px;padding:4px 8px}}
+/* Keep the street interactive behind conversations. */
+dialog{position:fixed;inset:auto;margin:0;padding:13px 16px;width:min(310px,88vw);font-size:14px;border-radius:16px;overflow:visible;z-index:10}
+dialog::after{content:'';position:absolute;top:100%;left:var(--tip);border:10px solid transparent;border-top-color:#191832}
+dialog article{max-height:var(--room,42dvh);overflow:auto;overscroll-behavior:contain}
+dialog h2{margin:2px 0;font-size:21px}dialog p{margin:6px 0;line-height:1.32}dialog button{padding:9px 10px;margin-top:5px;font-size:13px}
+dialog #close{margin-left:5px}dialog.guide{left:12px!important;top:50%!important;transform:translateY(-50%);width:min(300px,82vw)}
+dialog.guide article{max-height:62dvh}dialog.guide:after{display:none}
+#cast{cursor:crosshair;-webkit-touch-callout:none}
+.route{position:absolute;top:65%;background:#211936d9;border:1px solid #ffc277a6;border-radius:18px;padding:6px 11px;font-size:13px;max-width:28vw}
+#west{left:8px}#east{right:8px}
+#stick{position:fixed;width:82px;height:82px;margin:-41px;border:2px solid #fff9;border-radius:50%;background:#20163266;pointer-events:none}
+#stick b{position:absolute;left:24px;top:24px;width:30px;height:30px;background:#ffde9a;border-radius:50%}
+#toast{bottom:12%;font-size:13px;padding:8px 12px}
+@media(max-width:760px){#goal{position:fixed;top:17%;left:10px;padding:5px 9px;font-size:12px}#goal small{display:none}#goal svg{width:17px;height:17px}#toast{bottom:14%}.route{top:41%;font-size:11px;padding:6px}nav button{padding:5px 13px}}
+@media(max-height:540px){#goal{position:static}.route{top:43%}dialog{padding:7px 10px;font-size:12px}dialog h2{font-size:16px}dialog button{padding:5px}#toast{bottom:20%}}
 </style>
 <main><canvas></canvas><div id="cast"></div>
 <header><button class="panel" id="time"></button><div id="brand">Paris Iravugal<small id="place"></small></div><button class="panel" id="stats"></button></header>
 <footer><button class="panel" id="goal"></button><nav></nav></footer>
-<div hidden id="toast"></div></main>
-<dialog><button id="close" aria-label="Close">×</button><small id="tag"></small><h2></h2><p></p><section></section></dialog>
+<button class="route" id="west"></button><button class="route" id="east"></button><div hidden id="stick"><b></b></div><div hidden id="toast"></div></main>
+<dialog><button id="close" aria-label="Close">×</button><article><small id="tag"></small><h2></h2><p></p><section></section></article></dialog>
 <script src="city.js"></script><script src="game.js"></script></html>
