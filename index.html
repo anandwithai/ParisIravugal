@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paris Iravugal · Seven evenings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#181534;color:#fff6da;font:600 15px system-ui;overflow:hidden;user-select:none}
+main,canvas,#cast{position:absolute;inset:0;width:100%;height:100%;touch-action:none;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:filter .15s,translate .15s}button:hover{filter:brightness(1.15);translate:0 -2px}button:active{translate:0 2px}button:disabled{opacity:.5;cursor:default}svg{vertical-align:middle;width:24px;height:24px}
+.panel,nav,dialog,#toast{background:linear-gradient(#312848f7,#191832fa);border:1px solid #cb9c7099;border-radius:20px;box-shadow:0 5px 16px #120e2980,inset 0 0 0 3px #17163055}
+header,footer{position:absolute;left:2%;right:2%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:max(18px,env(safe-area-inset-top))}footer{bottom:max(18px,env(safe-area-inset-bottom))}button,nav{pointer-events:auto}
+.panel{display:flex;align-items:center;gap:12px;padding:12px 18px;text-align:left}
+small{font:700 10px system-ui;letter-spacing:1.7px;color:#ffc982;text-transform:uppercase;display:block;margin-bottom:3px}
+#clock{font: bold 21px Georgia}#brand{position:absolute;left:50%;transform:translateX(-50%);text-align:center;font:italic bold 35px Georgia;letter-spacing:-1px;white-space:nowrap;text-shadow:0 2px 5px #1c1734}#brand small{margin-top:5px;color:#fff0bc}
+#stats{font-size:16px}#stats span{display:flex;align-items:center;gap:5px}#stats span+span{border-left:1px solid #ffffff30;padding-left:11px}
+nav{display:flex;padding:6px}nav button{display:grid;justify-items:center;gap:5px;font-size:12px;padding:6px 16px}svg{color:#ffd18b}
+#goal{max-width:47%}#goal svg{width:32px;height:32px;flex-shrink:0}
+#cast{isolation:isolate}.actor{position:absolute;width:88px;height:144px;transform-origin:bottom center;transform:translate(-50%,-100%) scale(var(--s));padding:0}
+.actor svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px #1f112b44)}
+.actor span,.shop{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;background:#fff1cf;color:#33213d;border-radius:16px;padding:5px 12px;font-weight:800;box-shadow:0 4px 8px #140d3055}
+.actor span:after,.shop:after{content:"";position:absolute;left:calc(50% - 6px);bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff1cf}
+.actor i{color:#cd4258;font-style:normal}.actor.you span,.shop{background:#302446;color:#ffdc95;border:1px solid #f3b97f}.actor.you span:after,.shop:after{border-top-color:#f3b97f}
+.shop{top:auto;transform:translate(-50%,-100%);font-size:14px;padding:8px 15px}
+.walk path.leg{animation:step .42s infinite alternate;transform-origin:44px 108px}.walk path.leg+path.leg{animation-direction:alternate-reverse}@keyframes step{from{transform:rotate(22deg)}to{transform:rotate(-22deg)}}
+dialog{width:min(410px,94vw);max-height:85dvh;padding:25px;color:inherit}dialog::backdrop{background:#100c28a6;backdrop-filter:blur(3px)}
+h2{font: bold 29px Georgia;margin:10px 0;color:#ffdda0}p{font-weight:400;line-height:1.55;white-space:pre-line}dialog button{display:block;width:100%;padding:13px 14px;border-radius:13px;background:#ffda9d;color:#331f39;margin-top:9px;text-align:left}dialog button+button{background:#ffffff10;border:1px solid #ffffff24;color:#fff3de}dialog #close{margin:0;float:right;width:auto;padding:3px 10px;color:white;background:#ffffff15;font-size:22px}
+#toast{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);padding:12px 20px;text-align:center;pointer-events:none;width:max-content;max-width:90vw}
+@media(max-width:760px){#brand{font-size:24px;top:0}header{padding-top:64px}.panel{padding:8px 10px;gap:6px}#stats,#goal{font-size:14px}#clock{font-size:17px}footer{flex-direction:column;gap:9px}#goal{max-width:98%;border-radius:15px}nav button{padding:4px 12px}#toast{bottom:24%}.shop{font-size:12px}}
+@media(max-height:540px){header{padding:0;top:6px}footer{flex-direction:row;bottom:6px}#brand{font-size:20px}.panel,nav button{font-size:11px!important;padding:5px 9px}nav button{gap:0}svg{width:19px;height:19px}#goal{max-width:45%}.shop{font-size:11px;padding:4px 8px}}
+</style>
+<main><canvas></canvas><div id="cast"></div>
+<header><button class="panel" id="time"></button><div id="brand">Paris Iravugal<small id="place"></small></div><button class="panel" id="stats"></button></header>
+<footer><button class="panel" id="goal"></button><nav></nav></footer>
+<div hidden id="toast"></div></main>
+<dialog><button id="close" aria-label="Close">×</button><small id="tag"></small><h2></h2><p></p><section></section></dialog>
+<script src="city.js"></script><script src="game.js"></script></html>
